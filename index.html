@@ -47,7 +47,7 @@ form button{background:var(--ink);color:#fff;border-radius:12px;padding:0 18px;f
   <p>말을 세 번 입 모양으로 보여 주세요. 그다음부터는 소리 내지 않아도 글자와 음성으로 바꿔요.</p>
   <button class="big" id="open">카메라 켜기</button>
   <p id="problem" role="alert" style="margin-top:16px;font-weight:700"></p>
-  <p style="font-size:15px">영상은 이 휴대폰 안에서만 처리하고 어디에도 보내지 않아요.</p>
+  <p style="font-size:15px">영상은 이 휴대폰 안에서만 처리하고 어디에도 보내지 않아요. <a href="hand/" style="color:inherit;font-weight:700">손짓으로 조작하기</a></p>
 </main>
 <main id="app" hidden>
   <div id="view"><canvas id="mouth"></canvas><video id="cam" playsinline muted></video><div id="hint" hidden></div></div>
@@ -64,7 +64,7 @@ form button{background:var(--ink);color:#fff;border-radius:12px;padding:0 18px;f
     <form id="add"><input id="new" maxlength="30" aria-label="새로 가르칠 말" placeholder="새로 가르칠 말" autocomplete="off"><button>추가</button></form>
     <button class="line" id="test">얼마나 맞는지 재기</button>
     <p id="score" style="margin-top:12px"></p>
-    <p class="foot">가르친 입 모양은 이 휴대폰에만 저장돼요. <span id="speed"></span></p>
+    <p class="foot">가르친 입 모양은 이 휴대폰에만 저장돼요. <span id="speed"></span><br><a href="hand/" style="color:inherit;font-weight:700">손짓으로 조작하기</a></p>
   </div></div>
 </main>
 <script type="module" src="app.js"></script>

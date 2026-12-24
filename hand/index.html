@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>손짓으로 조작하기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:">
+<meta name="theme-color" content="#ffcf1a"><link rel="icon" href="data:,">
+<style>
+:root{--sun:#ffcf1a;--ink:#17130a;--paper:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);font:17px/1.5 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:48px}
+button:active{opacity:.7}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:auto;padding:0 20px}
+h1{font-size:36px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+#start{padding-top:9vh;padding-bottom:40px}#start p{margin:0 0 20px;font-size:19px}#start svg{display:block;height:200px;margin:0 auto 28px}
+.big{width:100%;min-height:68px;background:var(--ink);color:#fff;font-size:22px;font-weight:800;border-radius:16px}
+.big:disabled{opacity:1;background:#5b4c14}
+#view{position:relative;height:38vh;min-height:230px;background:var(--ink);overflow:hidden}
+#cam,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#hint{position:absolute;left:0;right:0;bottom:0;padding:8px 20px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
+#hold{height:8px;background:#d9ad00}#hold i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--ink)}
+nav button{color:#fff;font-weight:700;font-size:15px;min-height:52px;padding:0 2px}nav [aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#stage{padding-top:18px;padding-bottom:28px;min-height:300px}
+#said{font-size:18px;font-weight:700;margin:0 0 4px;min-height:27px}
+#main{font-size:38px;line-height:1.18;font-weight:800;letter-spacing:-.03em;margin:0}
+#main.num{font-size:96px;line-height:1;font-variant-numeric:tabular-nums}
+#sub{margin:8px 0 0;font-size:18px}
+#knob{display:block;width:210px;height:210px;margin:0 auto 6px}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#tools button{background:var(--ink);color:#fff;border-radius:12px;padding:0 18px;font-weight:700}
+#tools input{flex:1 1 140px;min-height:52px;font-size:17px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;background:#fff}
+#tools .plain{background:none;color:var(--ink);border:2px solid var(--ink)}
+#how{background:var(--paper);padding:22px 0 48px}#how h2{font-size:21px;margin:0 0 8px}#how dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}#how dt{font-weight:800}#how dd{margin:0}
+.foot{font-size:14px;color:#5b5030;margin:20px 0 0}a{color:inherit;font-weight:700}
+</style></head>
+<body>
+<main id="start" class="wrap">
+  <svg viewBox="0 0 160 200" aria-hidden="true"><g fill="none" stroke="#17130a" stroke-linecap="round" stroke-linejoin="round" stroke-width="22"><path d="M56 104V42M80 98V26M104 100V34M127 110V56"/><path d="M34 132 16 104"/></g><path fill="#17130a" d="M45 100h93v38c0 32-20 52-48 52-26 0-40-14-52-34l-16-26 12-9 11 11Z"/></svg>
+  <h1>손짓으로 조작하기</h1>
+  <p>화면을 만지지 않고 손으로 넘기고, 돌리고, 재요. 손이 젖어 있을 때를 위해 만들었어요.</p>
+  <button class="big" id="open">카메라 켜기</button>
+  <p id="problem" role="alert" style="margin-top:16px;font-weight:700"></p>
+  <p style="font-size:15px">영상은 이 휴대폰 안에서만 처리하고 어디에도 보내지 않아요. <a href="../">입 모양으로 말하기</a></p>
+</main>
+<main id="app" hidden>
+  <div id="view"><video id="cam" playsinline muted></video><canvas id="bones"></canvas><div id="hint" hidden></div></div>
+  <div id="hold"><i></i></div>
+  <nav id="tabs"></nav>
+  <div class="wrap" id="stage"><p id="said" aria-live="polite"></p>
+    <svg id="knob" viewBox="-105 -105 210 210" hidden aria-hidden="true"><circle r="100" fill="#17130a"/><g id="ticks" stroke="#ffcf1a" stroke-width="4" stroke-linecap="round"></g><path d="M0-104 9-84H-9Z" fill="#fff"/><text id="dialnum" y="24" text-anchor="middle" fill="#fff" font-size="70" font-weight="800"></text></svg>
+    <p id="main"></p><p id="sub"></p><div id="tools"></div></div>
+  <div id="how"><div class="wrap"><h2>이렇게 해요</h2><dl id="help"></dl><p class="foot">손가락은 벌려서 보여 주세요. <span id="speed"></span><br><a href="../">입 모양으로 말하기</a></p></div></div>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
