@@ -109,9 +109,11 @@ function spreads(samples) {
   return sum.map((v, i) => Math.max(Math.sqrt(v / count), i < GEOMETRY ? 0.004 : 0.01));
 }
 
-/** 값과 기울기를 함께 쓰는 줄 */
+/** 값과 기울기를 함께 쓰는 줄. 찍을 때마다 다른 입의 기준 위치는 평균으로 뺀다. */
 function rows(sample, spread) {
-  const z = sample.steps.map((row) => row.map((v, i) => v / spread[i] * (i < GEOMETRY ? 1 : 0.75)));
+  const scaled = sample.steps.map((row) => row.map((v, i) => v / spread[i] * (i < GEOMETRY ? 1 : 0.75)));
+  const mean = scaled[0].map((_, i) => scaled.reduce((sum, row) => sum + row[i], 0) / scaled.length);
+  const z = scaled.map((row) => row.map((v, i) => v - mean[i]));
   return z.map((row, k) => {
     const a = z[Math.max(0, k - 1)], b = z[Math.min(z.length - 1, k + 1)];
     return [...row, ...row.map((_, i) => (b[i] - a[i]) * 1.5)];
@@ -119,7 +121,7 @@ function rows(sample, spread) {
 }
 
 /** 시간축을 조금 늘이고 줄이며 비교한 거리 */
-export function dtw(a, b, band = 6) {
+export function dtw(a, b, band = 6, penalty = 0.1) {
   const n = a.length, m = b.length;
   let prev = new Array(m + 1).fill(Infinity);
   prev[0] = 0;
@@ -128,7 +130,7 @@ export function dtw(a, b, band = 6) {
     for (let j = Math.max(1, i - band); j <= Math.min(m, i + band); j++) {
       let d = 0;
       for (let k = 0; k < a[0].length; k++) d += (a[i - 1][k] - b[j - 1][k]) ** 2;
-      cur[j] = Math.sqrt(d / a[0].length) + Math.min(prev[j - 1], prev[j] + 0.1, cur[j - 1] + 0.1);
+      cur[j] = Math.sqrt(d / a[0].length) + Math.min(prev[j - 1], prev[j] + penalty, cur[j - 1] + penalty);
     }
     prev = cur;
   }
@@ -146,7 +148,7 @@ export class Matcher {
     // 같은 말끼리 얼마나 다른지로 '모르겠어요' 기준을 정한다
     const own = this.known.flatMap((p) => p.samples.length < 2 ? [] : p.samples.map((s, i) => this.#score(s, p.samples.filter((_, j) => j !== i))));
     own.sort((a, b) => a - b);
-    this.limit = own.length ? own[Math.floor((own.length - 1) * 0.9)] * 1.25 : Infinity;
+    this.usual = own.length ? own[own.length >> 1] : Infinity;
   }
 
   #score(sample, others) {
@@ -160,9 +162,9 @@ export class Matcher {
     const s = { rows: rows(sample, this.spread), seconds: sample.seconds };
     const ranked = this.known.map((p) => ({ text: p.text, distance: this.#score(s, p.samples) })).sort((a, b) => a.distance - b.distance);
     const [first, second] = ranked;
-    if (first.distance > this.limit * 1.35) return { text: null, sure: false, ranked };
-    const clear = !second || first.distance < second.distance * 0.9;
-    return { text: first.text, sure: clear && first.distance <= this.limit, ranked };
+    if (first.distance > this.usual * 2) return { text: null, sure: false, ranked };
+    const clear = !second || first.distance < second.distance * 0.82;
+    return { text: first.text, sure: clear && first.distance <= this.usual * 1.2, ranked };
   }
 
   /** 서로 헷갈리는 말 짝: 다른 말과의 거리가 같은 말끼리의 거리와 비슷하다 */
@@ -170,7 +172,7 @@ export class Matcher {
     const pairs = [];
     this.known?.forEach((p, i) => this.known.slice(i + 1).forEach((q) => {
       const across = p.samples.map((s) => this.#score(s, q.samples));
-      if (across.reduce((a, b) => a + b, 0) / across.length < this.limit) pairs.push([p.text, q.text]);
+      if (across.reduce((a, b) => a + b, 0) / across.length < this.usual * 1.2) pairs.push([p.text, q.text]);
     }));
     return pairs;
   }
